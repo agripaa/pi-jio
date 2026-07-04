@@ -1,0 +1,93 @@
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://31-97-223-132.sslip.io}
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://31-97-223-132.sslip.io}
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "127.0.0.1:53188:3000"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000').then((res)=>process.exit(res.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_API_BASE_URL: ${DEEPSEEK_API_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-v4-flash}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-bookmatch}
+      DB_PASSWORD: ${DB_PASSWORD:-bookmatch-change-me}
+      DB_NAME: ${DB_NAME:-bookmatch}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
+      EMBEDDING_BATCH_SIZE: ${EMBEDDING_BATCH_SIZE:-64}
+      DEFAULT_TOP_K: ${DEFAULT_TOP_K:-5}
+      MAX_RETRIEVAL_CANDIDATES: ${MAX_RETRIEVAL_CANDIDATES:-2500}
+      MAX_HISTORY_MESSAGES: ${MAX_HISTORY_MESSAGES:-8}
+      HF_HOME: ${HF_HOME:-/root/.cache/huggingface}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - bookmatch-dataset:/app/dataset:ro
+      - bookmatch-hf-cache:/root/.cache/huggingface
+    ports:
+      - "127.0.0.1:53189:8000"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${DB_NAME:-bookmatch}
+      POSTGRES_USER: ${DB_USER:-bookmatch}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-bookmatch-change-me}
+    volumes:
+      - bookmatch-postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-bookmatch} -d ${DB_NAME:-bookmatch}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  bookmatch-postgres-data:
+  bookmatch-dataset:
+  bookmatch-hf-cache:

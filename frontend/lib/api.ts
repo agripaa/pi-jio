@@ -2,7 +2,19 @@
 // helpers cover every endpoint the UI uses. ponytail: hand-written fetch, swap
 // for an openapi client only if the surface grows.
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000";
+function apiBase() {
+  const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
+  if (configured) return configured.replace(/\/$/, "");
+  if (typeof window !== "undefined") return "";
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (siteUrl) return siteUrl.replace(/\/$/, "");
+  return "http://127.0.0.1:8000";
+}
+
+function apiUrl(path: string) {
+  return `${apiBase()}${path}`;
+}
 
 export type BookOut = {
   id: number;
@@ -38,7 +50,7 @@ export type ChatResponse = {
 };
 
 async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, { cache: "no-store" });
+  const res = await fetch(apiUrl(path), { cache: "no-store" });
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
   return res.json();
 }
@@ -64,7 +76,7 @@ export async function sendChat(opts: {
   sessionId: string | null;
   topK?: number;
 }): Promise<ChatResponse> {
-  const res = await fetch(`${API_BASE}/api/chat`, {
+  const res = await fetch(apiUrl("/api/chat"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
