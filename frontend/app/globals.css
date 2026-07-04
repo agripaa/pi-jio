@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+/* Design tokens — one palette, one type scale. Keep usage consistent:
+   paper = page bg, ink = text, muted = secondary text, line = borders,
+   accent = single brand color (emerald), accent-soft = chips/highlights. */
+@theme {
+  --color-paper: #faf8f4;
+  --color-card: #ffffff;
+  --color-ink: #1c1917;
+  --color-muted: #78716c;
+  --color-line: #ece7df;
+  --color-accent: #0f5132;
+  --color-accent-hover: #0a3d26;
+  --color-accent-soft: #e8f1ec;
+  --color-gold: #b08833;
+
+  --font-serif: var(--font-playfair), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* subtle scrollbar inside the chat panel */
+.scroll-soft::-webkit-scrollbar {
+  width: 6px;
+}
+.scroll-soft::-webkit-scrollbar-thumb {
+  background-color: var(--color-line);
+  border-radius: 9999px;
+}

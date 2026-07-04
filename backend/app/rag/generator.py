@@ -40,7 +40,8 @@ class DeepSeekGenerator:
         system_prompt = (
             "Kamu adalah assistant rekomendasi buku. "
             "Gunakan HANYA daftar buku kandidat yang diberikan. "
-            "Balas dalam Bahasa Indonesia dengan gaya natural, singkat, dan actionable."
+            "Balas dalam Bahasa Indonesia dengan gaya natural, singkat, dan actionable. "
+            "Jangan gunakan markdown seperti #, **, atau *; kalau perlu list, pakai bullet biasa dengan tanda -."
         )
 
         history_messages = [
